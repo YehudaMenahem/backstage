@@ -900,6 +900,33 @@ theme:
         expect.arrayContaining(Object.keys(mockFiles)),
       );
     });
+
+    it('should add site_name and site_description when provided', async () => {
+      const filePath = mockDir.resolve('techdocs_metadata.json');
+
+      await createOrUpdateMetadata(filePath, mockLogger, 'zensical', {
+        site_name: 'My Documentation',
+        site_description: 'A test documentation site',
+      });
+
+      const json = await fs.readJson(filePath);
+      expect(json.site_name).toBe('My Documentation');
+      expect(json.site_description).toBe('A test documentation site');
+      expect(json.engine).toBe('zensical');
+    });
+
+    it('should add only site_name when site_description is not provided', async () => {
+      const filePath = mockDir.resolve('techdocs_metadata.json');
+
+      await createOrUpdateMetadata(filePath, mockLogger, 'mkdocs', {
+        site_name: 'My Documentation',
+      });
+
+      const json = await fs.readJson(filePath);
+      expect(json.site_name).toBe('My Documentation');
+      expect(json.site_description).toBeUndefined();
+      expect(json.engine).toBe('mkdocs');
+    });
   });
 
   describe('storeEtagMetadata', () => {

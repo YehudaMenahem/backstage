@@ -17,6 +17,10 @@ export const createOrUpdateMetadata: (
   techdocsMetadataPath: string,
   logger: LoggerService,
   engine?: string,
+  siteMetadata?: {
+    site_name?: string;
+    site_description?: string;
+  },
 ) => Promise<void>;
 
 // @alpha

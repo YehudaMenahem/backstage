@@ -18,6 +18,7 @@ import { Config } from '@backstage/config';
 import fs from 'fs-extra';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import * as yaml from 'js-yaml';
 import { getMkdocsYml } from '@backstage/plugin-techdocs-node';
 import type {
   GeneratorBase,
@@ -28,6 +29,7 @@ import type {
 import {
   createDockerContainerRunner,
   createOrUpdateMetadata,
+  MKDOCS_SCHEMA,
   patchIndexPreBuild,
   runCommand,
   sanitizeMkdocsYml,
@@ -102,6 +104,19 @@ export class TechdocsZensicalGenerator implements GeneratorBase {
     );
 
     const docsDir = await validateMkdocsYaml(inputDir, content);
+
+    // Same schema as validateMkdocsYaml / zensicalHelpers: default js-yaml
+    // rejects common !!python/name tags found in real mkdocs.yml files.
+    const mkdocsConfig = yaml.load(content, {
+      schema: MKDOCS_SCHEMA,
+    }) as Record<string, unknown> | null;
+    const siteMetadata: { site_name?: string; site_description?: string } = {};
+    if (typeof mkdocsConfig?.site_name === 'string') {
+      siteMetadata.site_name = mkdocsConfig.site_name;
+    }
+    if (typeof mkdocsConfig?.site_description === 'string') {
+      siteMetadata.site_description = mkdocsConfig.site_description;
+    }
 
     if (this.options.legacyCopyReadmeMdToIndexMd) {
       await patchIndexPreBuild({ inputDir, logger: childLogger, docsDir });
@@ -216,6 +231,7 @@ export class TechdocsZensicalGenerator implements GeneratorBase {
       path.join(outputDir, 'techdocs_metadata.json'),
       childLogger,
       'zensical',
+      siteMetadata,
     );
 
     if (etag) {

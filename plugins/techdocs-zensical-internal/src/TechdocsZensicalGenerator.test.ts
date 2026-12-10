@@ -147,6 +147,52 @@ describe('TechdocsZensicalGenerator', () => {
       fs.readFile(mockDir.resolve('input', 'mkdocs.yml'), 'utf8'),
     ).resolves.toBe('site_name: Test\n');
   });
+
+  it('writes site_name and site_description to metadata', async () => {
+    await generate(
+      {},
+      {
+        'mkdocs.yml':
+          'site_name: My Documentation\nsite_description: A test site\n',
+        docs: { 'index.md': '# Hello\n' },
+      },
+    );
+    const metadata = await fs.readJson(
+      mockDir.resolve('output', 'techdocs_metadata.json'),
+    );
+    expect(metadata.site_name).toBe('My Documentation');
+    expect(metadata.site_description).toBe('A test site');
+    expect(metadata.engine).toBe('zensical');
+  });
+
+  it('writes only site_name when site_description is not configured', async () => {
+    await generate({});
+    const metadata = await fs.readJson(
+      mockDir.resolve('output', 'techdocs_metadata.json'),
+    );
+    expect(metadata.site_name).toBe('Test');
+    expect(metadata.site_description).toBeUndefined();
+    expect(metadata.engine).toBe('zensical');
+  });
+
+  it('writes site_name when mkdocs.yml contains Python YAML tags', async () => {
+    await generate(
+      {},
+      {
+        'mkdocs.yml': `site_name: Docs With Emoji
+markdown_extensions:
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+`,
+        docs: { 'index.md': '# Hello\n' },
+      },
+    );
+    const metadata = await fs.readJson(
+      mockDir.resolve('output', 'techdocs_metadata.json'),
+    );
+    expect(metadata.site_name).toBe('Docs With Emoji');
+    expect(metadata.engine).toBe('zensical');
+  });
 });
 
 describe('TechdocsZensicalGenerator (local)', () => {

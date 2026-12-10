@@ -521,6 +521,7 @@ export const createOrUpdateMetadata = async (
   techdocsMetadataPath: string,
   logger: LoggerService,
   engine?: string,
+  siteMetadata?: { site_name?: string; site_description?: string },
 ): Promise<void> => {
   const techdocsMetadataDir = techdocsMetadataPath
     .split(path.sep)
@@ -548,6 +549,12 @@ export const createOrUpdateMetadata = async (
   json.build_timestamp = Date.now();
   if (engine) {
     json.engine = engine;
+  }
+  if (typeof siteMetadata?.site_name === 'string') {
+    json.site_name = siteMetadata.site_name;
+  }
+  if (typeof siteMetadata?.site_description === 'string') {
+    json.site_description = siteMetadata.site_description;
   }
 
   // Get and write generated files to the metadata JSON. Each file string is in
