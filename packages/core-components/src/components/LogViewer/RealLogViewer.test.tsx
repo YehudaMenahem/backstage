@@ -76,6 +76,36 @@ describe('RealLogViewer', () => {
     expect(copyToClipboard).toHaveBeenCalledWith('Derp');
   });
 
+  it.each([
+    ['without text wrap', false],
+    ['with text wrap', true],
+  ])(
+    'should preserve row DOM nodes across parent rerenders %s',
+    async (_name, textWrap) => {
+      const text = `first
+second
+third`;
+      const rendered = await renderInTestApp(
+        <RealLogViewer text={text} textWrap={textWrap} />,
+      );
+
+      const secondNode = rendered.getByText('second');
+
+      const range = document.createRange();
+      range.selectNodeContents(secondNode);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      expect(selection.toString()).toBe('second');
+
+      // Parent rerender with unchanged log text must not remount row DOM nodes,
+      // or the browser native selection would be cleared.
+      rendered.rerender(<RealLogViewer text={text} textWrap={textWrap} />);
+      expect(rendered.getByText('second')).toBe(secondNode);
+      expect(selection.toString()).toBe('second');
+    },
+  );
+
   it('should render download button when showDownloadButton is true', async () => {
     const onDownloadLog = jest.fn();
     const rendered = await renderInTestApp(
